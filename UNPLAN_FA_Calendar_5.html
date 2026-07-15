@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>FIKA FA管理</title>
+<style>
+  :root{
+    --paper:#F7F6F2;
+    --ink:#20211D;
+    --ink-soft:#6B6A62;
+    --line:#DEDCD2;
+    --line-strong:#C7C4B5;
+    --weekend:#EFEBE0;
+    --today:#B4472B;
+    --card:#FFFFFF;
+    --accent:#2F6F62;
+    --sun:#C0453A;
+    --sat:#3D5A91;
+
+    --c1:#2F6F62; --c2:#3D5A91; --c3:#B4472B; --c4:#8A6A2E; --c5:#6B4C7A;
+    --c6:#4A7A6E; --c7:#9C5A3C; --c8:#455C7A; --c9:#7A5C3C; --c10:#5C6B3C;
+    --c11:#7A3C5C; --c12:#3C6B7A;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .appbar{
+    background:var(--ink); color:#fff;
+    padding:14px 28px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    flex-wrap:wrap;
+    position:sticky; top:0; z-index:20;
+  }
+  .appbar .brand{ display:flex; align-items:center; gap:10px; }
+  .appbar .brand .logo{
+    width:26px; height:26px; border-radius:6px; background:var(--accent);
+    display:flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; flex-shrink:0;
+  }
+  .appbar .brand h1{ font-size:15px; margin:0; font-weight:800; letter-spacing:.3px; }
+  .appbar .brand .tag{ font-size:10.5px; opacity:.65; margin-top:1px; }
+
+  .appbar-right{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+
+  .prop-select-wrap{ position:relative; display:flex; align-items:center; gap:6px; }
+  .prop-select-wrap .pin{ font-size:13px; }
+  #propSelect{
+    background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25); color:#fff;
+    padding:8px 30px 8px 12px; border-radius:8px; font-size:13px; font-weight:700;
+    cursor:pointer; appearance:none; -webkit-appearance:none;
+    font-family:inherit;
+  }
+  #propSelect:hover{ background:rgba(255,255,255,.18); }
+  #propSelect option{ color:var(--ink); }
+  .prop-select-wrap::after{
+    content:'▾'; position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    color:rgba(255,255,255,.8); font-size:11px; pointer-events:none;
+  }
+
+  .lang-toggle{ display:flex; border-radius:999px; overflow:hidden; border:1px solid rgba(255,255,255,.25); }
+  .lang-btn{
+    padding:6px 12px; font-size:11px; font-weight:800; cursor:pointer;
+    background:transparent; color:rgba(255,255,255,.6); border:none;
+  }
+  .lang-btn.active{ background:#fff; color:var(--ink); }
+
+  .wrap{ padding: 22px 28px 40px; max-width:1400px; margin:0 auto; }
+
+  .masthead{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    flex-wrap:wrap; gap:16px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom:14px; margin-bottom:18px;
+  }
+  .masthead h2{ font-size:20px; margin:0 0 4px; font-weight:800; letter-spacing:.2px; }
+  .masthead .sub{ font-size:12.5px; color:var(--ink-soft); letter-spacing:.3px; }
+  .masthead .meta{ text-align:right; font-size:11.5px; color:var(--ink-soft); line-height:1.6; }
+  .masthead .meta b{ color:var(--ink); }
+
+  .period-nav{
+    display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;
+  }
+  .period-nav button{
+    background:var(--card); border:1px solid var(--line-strong); color:var(--ink);
+    padding:6px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;
+  }
+  .period-nav button:hover{ background:var(--line); }
+  .period-nav .range-txt{ font-size:12px; color:var(--ink-soft); font-weight:600; }
+
+  .status-panel{
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap:8px; margin-bottom:22px;
+  }
+  .status-card{
+    background:var(--card); border:1px solid var(--line); border-left:4px solid var(--line-strong);
+    border-radius:6px; padding:9px 11px;
+  }
+  .status-card.active{ border-left-color: var(--c-active); }
+  .status-card .slot-no{ font-size:10px; color:var(--ink-soft); letter-spacing:.5px; text-transform:uppercase; }
+  .status-card .who{ font-size:14.5px; font-weight:700; margin-top:2px; }
+  .status-card .who.vacant{ color:var(--ink-soft); font-weight:500; font-style:italic; }
+  .status-card .range{ font-size:10.5px; color:var(--ink-soft); margin-top:1px; }
+  .status-card .room-line{ font-size:10px; color:var(--ink-soft); margin-top:1px; }
+  .status-card .next-line{ font-size:10px; color:var(--ink-soft); margin-top:4px; padding-top:4px; border-top:1px dashed var(--line); }
+
+  .legend{ display:flex; flex-wrap:wrap; gap:10px 16px; font-size:11px; color:var(--ink-soft); margin-bottom:14px; }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .legend i{ width:10px; height:10px; border-radius:2px; display:inline-block; }
+  .legend .dot-today{ width:2px; height:12px; background:var(--today); border-radius:0; }
+
+  .timeline-scroll{ overflow-x:auto; border:1px solid var(--line-strong); border-radius:8px; background:var(--card); }
+  .timeline{ position:relative; display:inline-block; min-width:100%; }
+
+  .grid-row{ display:flex; }
+  .cell-label{
+    width:96px; min-width:96px; padding:7px 10px; font-size:13px;
+    display:flex; align-items:center; font-weight:800;
+    border-bottom:1px solid var(--line); background:var(--card);
+    position:sticky; left:0; z-index:3; border-right:1px solid var(--line-strong);
+  }
+
+  .month-band, .day-band{ display:flex; }
+  .month-cell{
+    border-right:1px solid var(--line-strong); border-bottom:1px solid var(--line-strong);
+    font-size:11px; font-weight:700; padding:6px 8px; color:var(--ink);
+    background:var(--paper); position:sticky; top:0; z-index:2;
+  }
+  .day-cell{
+    width:26px; min-width:26px; font-size:9px; text-align:center; color:var(--ink-soft);
+    border-bottom:1px solid var(--line); border-right:1px solid var(--line);
+    padding:3px 0 2px; position:sticky; top:32px; z-index:2; background:var(--paper);
+  }
+  .day-cell.weekend{ background:var(--weekend); }
+  .day-cell.sun .dnum{ color:var(--sun); }
+  .day-cell.sat .dnum{ color:var(--sat); }
+  .day-cell .dnum{ display:block; font-weight:600; font-size:9.5px; }
+
+  .lane{ position:relative; height:38px; border-bottom:1px solid var(--line); overflow:hidden; }
+  .lane-bg{ position:absolute; inset:0; display:flex; }
+  .lane-bg .dcell{ width:26px; min-width:26px; border-right:1px solid var(--line); }
+  .lane-bg .dcell.weekend{ background:var(--weekend); }
+
+  .bar{
+    position:absolute; top:5px; height:28px; border-radius:5px; color:#fff;
+    font-size:11px; font-weight:700; display:flex; align-items:center;
+    padding:0 8px; white-space:nowrap; overflow:hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,.15); cursor:default;
+  }
+  .bar .bar-label{ overflow:hidden; text-overflow:ellipsis; }
+  .bar .nat-badge, .bar .room-badge{
+    border-radius:3px; padding:0 4px; font-size:9.5px; font-weight:800; margin-right:5px; flex-shrink:0;
+  }
+  .bar .nat-badge{ background:rgba(255,255,255,.28); }
+  .bar .room-badge{ background:rgba(0,0,0,.22); }
+
+  .today-line{ position:absolute; top:0; bottom:0; width:2px; background:var(--today); z-index:4; }
+  .today-flag{ position:absolute; top:-18px; transform:translateX(-50%); font-size:9.5px; font-weight:700; color:var(--today); white-space:nowrap; }
+
+  .tooltip{
+    position:fixed; display:none; z-index:50; background:var(--ink); color:#fff;
+    padding:8px 12px; border-radius:6px; font-size:11.5px; line-height:1.6;
+    pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); max-width:240px;
+  }
+  .tooltip b{ font-size:12.5px; }
+  .tooltip .tt-sub{ opacity:.8; font-size:10.5px; margin-top:2px; }
+
+  .foot-note{ margin-top:14px; font-size:11px; color:var(--ink-soft); }
+
+  .panel{ margin-top:26px; background:var(--card); border:1px solid var(--line-strong); border-radius:8px; padding:18px 20px 20px; }
+  .panel h2{ font-size:14px; margin:0 0 12px; font-weight:800; border-bottom:2px solid var(--ink); padding-bottom:8px; }
+  .panel .panel-sub{ font-size:11.5px; color:var(--ink-soft); margin:-6px 0 14px; }
+
+  .add-form{ display:flex; flex-wrap:wrap; gap:12px 14px; align-items:end; }
+  .add-form label{ display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--ink-soft); font-weight:600; }
+  .add-form select, .add-form input{
+    font-size:13px; padding:7px 8px; border:1px solid var(--line-strong); border-radius:5px;
+    background:var(--paper); color:var(--ink); font-family:inherit;
+  }
+  .add-form input[type="text"]{ width:130px; }
+  .add-form .grp{ display:flex; gap:10px; padding:8px 10px; border:1px dashed var(--line-strong); border-radius:6px; flex-wrap:wrap; }
+  .add-form button{
+    background:var(--ink); color:#fff; border:none; padding:9px 18px; border-radius:5px;
+    font-size:13px; font-weight:700; cursor:pointer; height:36px;
+  }
+  .add-form button:hover{ opacity:.85; }
+  #f-cancel{
+    background:none; border:1px solid var(--line-strong); color:var(--ink-soft); font-weight:600;
+    padding:9px 16px; border-radius:5px; font-size:13px; cursor:pointer; height:36px;
+  }
+  #f-cancel:hover{ background:var(--line); }
+
+  .form-msg{ margin-top:10px; font-size:12px; min-height:16px; }
+  .form-msg.ok{ color:var(--c1); font-weight:700; }
+  .form-msg.err{ color:var(--today); font-weight:700; }
+
+  .manage-list{ margin-top:16px; display:grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap:8px; }
+  .manage-item{
+    display:flex; justify-content:space-between; align-items:center; border:1px solid var(--line); border-radius:6px;
+    padding:8px 10px; font-size:12px; background:var(--paper); gap:8px;
+  }
+  .manage-item .mi-left{ display:flex; flex-direction:column; min-width:0; }
+  .manage-item .mi-name{ font-weight:700; }
+  .manage-item .mi-range{ color:var(--ink-soft); font-size:10.5px; }
+  .manage-item .mi-visa{ color:var(--ink-soft); font-size:10px; }
+  .mi-tag{ color:var(--ink-soft); font-weight:500; font-size:10.5px; }
+  .mi-actions{ display:flex; gap:6px; flex-shrink:0; }
+  .manage-item button{
+    background:none; border:1px solid var(--line-strong); color:var(--ink-soft); border-radius:4px;
+    font-size:11px; padding:3px 8px; cursor:pointer;
+  }
+  .del-btn:hover{ background:var(--today); color:#fff; border-color:var(--today); }
+  .edit-btn:hover{ background:var(--c2); color:#fff; border-color:var(--c2); }
+
+  .save-note{ margin-top:12px; font-size:10.5px; color:var(--ink-soft); }
+
+  .vacancy-legend{ display:flex; gap:14px; align-items:center; font-size:11px; color:var(--ink-soft); margin-bottom:16px; flex-wrap:wrap; }
+  .vacancy-legend .sw{ width:14px; height:14px; border-radius:3px; display:inline-block; vertical-align:middle; margin-right:5px; border:1px solid var(--line-strong); }
+  .month-grids{ display:grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap:18px; }
+  .month-card h3{ font-size:13px; font-weight:800; margin:0 0 8px; }
+  .wk-header{ display:grid; grid-template-columns: repeat(7,1fr); font-size:10px; font-weight:700; text-align:center; margin-bottom:4px; }
+  .wk-header span:first-child{ color:var(--sun); }
+  .wk-header span:last-child{ color:var(--sat); }
+  .wk-grid{ display:grid; grid-template-columns: repeat(7,1fr); gap:4px; }
+  .day-box{
+    aspect-ratio:1/1; border-radius:5px; font-size:11px; font-weight:700;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--ink); border:1px solid var(--line); cursor:default; position:relative; gap:1px;
+  }
+  .day-box.empty{ visibility:hidden; }
+  .day-box.today-box{ outline:2px solid var(--today); outline-offset:-2px; }
+  .day-box.v0{ background:#E4EEE7; }
+  .day-box.v-low{ background:#F5E7B8; }
+  .day-box.v-high{ background:#EBBFB4; }
+  .day-box .db-badge{
+    position:absolute; top:-5px; right:-5px;
+    background:var(--today); color:#fff; font-size:8.5px; font-weight:800;
+    border-radius:8px; min-width:14px; height:14px; line-height:14px; text-align:center;
+    padding:0 2px;
+  }
+
+  .empty-state{ padding:30px 10px; text-align:center; color:var(--ink-soft); font-size:13px; }
+
+  .sync-banner{
+    background:#FBE9E6; border:1px solid #E3B3A8; color:#8A3A2A;
+    padding:10px 14px; border-radius:6px; font-size:12.5px; margin-bottom:16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="appbar">
+  <div class="brand">
+    <div class="logo" id="brandLogo">F</div>
+    <div>
+      <h1 id="brandTitle">FIKA FA管理</h1>
+    </div>
+  </div>
+  <div class="appbar-right">
+    <div class="prop-select-wrap">
+      <span class="pin">📍</span>
+      <select id="propSelect"></select>
+    </div>
+    <div class="lang-toggle">
+      <button class="lang-btn" data-lang="ja">日本語</button>
+      <button class="lang-btn" data-lang="en">English</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="sync-banner" id="syncBanner" style="display:none;"></div>
+
+  <div class="masthead">
+    <div>
+      <h2 id="propTitle">—</h2>
+      <div class="sub" id="mastheadSub">—</div>
+    </div>
+    <div class="meta" id="metaBox"></div>
+  </div>
+
+  <div class="period-nav">
+    <button id="navPrev">◀</button>
+    <span class="range-txt" id="rangeTxt"></span>
+    <button id="navNext">▶</button>
+    <button id="refreshBtn" title="Refresh from sheet">⟳</button>
+  </div>
+
+  <div class="legend" id="legendBox"></div>
+
+  <div class="status-panel" id="statusPanel"></div>
+
+  <div class="timeline-scroll" id="scrollBox">
+    <div class="timeline" id="timeline"></div>
+  </div>
+
+  <div class="foot-note" id="footNote"></div>
+
+  <div class="panel">
+    <h2 id="vacancyTitle">—</h2>
+    <div class="panel-sub" id="vacancySub">—</div>
+    <div class="vacancy-legend">
+      <span><i class="sw" style="background:#E4EEE7"></i><span id="legendFullTxt">—</span></span>
+      <span><i class="sw" style="background:#F5E7B8"></i><span id="legendLowTxt">—</span></span>
+      <span><i class="sw" style="background:#EBBFB4"></i><span id="legendHighTxt">—</span></span>
+    </div>
+    <div class="month-grids" id="monthGrids"></div>
+  </div>
+
+  <div class="panel">
+    <h2 id="staffPanelTitle">—</h2>
+    <div class="panel-sub" id="staffPanelSub">—</div>
+    <div class="add-form">
+      <label><span id="lbl-slot">—</span>
+        <select id="f-slot"></select>
+      </label>
+      <label><span id="lbl-name">—</span>
+        <input type="text" id="f-name" placeholder="e.g. Sofia" list="nameOptions">
+        <datalist id="nameOptions"></datalist>
+      </label>
+      <label><span id="lbl-nat">—</span>
+        <input type="text" id="f-nat" placeholder="e.g. JP / FR">
+      </label>
+      <label><span id="lbl-room">—</span>
+        <input type="text" id="f-room" placeholder="e.g. 5A">
+      </label>
+      <label><span id="lbl-in">—</span>
+        <input type="date" id="f-start">
+      </label>
+      <label><span id="lbl-out">—</span>
+        <input type="date" id="f-end">
+      </label>
+    </div>
+    <div class="add-form" style="margin-top:12px;">
+      <div class="grp">
+        <label><span id="lbl-visatype">—</span>
+          <input type="text" id="f-visa-type" placeholder="e.g. Working Holiday">
+        </label>
+        <label><span id="lbl-visastart">—</span>
+          <input type="date" id="f-visa-start">
+        </label>
+        <label><span id="lbl-visaend">—</span>
+          <input type="date" id="f-visa-end">
+        </label>
+      </div>
+      <button id="f-add">—</button>
+      <button id="f-cancel" type="button" style="display:none;">—</button>
+    </div>
+    <div class="form-msg" id="f-msg"></div>
+
+    <div class="manage-list" id="manageList"></div>
+    <div class="save-note" id="saveNoteTxt">—</div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+/* ============ I18N ============ */
+const I18N = {
+  ja: {
+    tagline: '株式会社FIKA・株式会社YAMAAI CREW FA管理',
+    brandTitle: 'FIKA FA管理',
+    subtitle: 'FAスタッフ 滞在スケジュール（10スロット）',
+    period: '表示期間', todayLabel: '本日', todayLegend: '今日',
+    vacantLabel: '空き', nextLabel: '次', noPlan: '予定なし', roomLabel: '部屋',
+    footnote: '＜＜ = IN（到着）　／　＞＞ = Out（退去）　｜ バーにカーソルを合わせると詳細が表示されます。',
+    vacancyTitle: '月間カレンダー（空き状況）',
+    vacancySub: '日ごとに空いているスロット数を色で表示します。日付にカーソルを合わせると詳細が出ます。',
+    legendFull: '満室（空き0）', legendLow: '一部空き（1〜3）', legendHigh: '空き多め（4以上）',
+    fullDay: '満室', vacantSlotsPrefix: '空きスロット', occupiedSlotsPrefix: '在籍',
+    staffPanelTitle: 'スタッフ登録・編集',
+    staffPanelSubPrefix: '選択中の店舗（', staffPanelSubSuffix: '）にスタッフを追加・編集します。',
+    slotLabel: 'スロット', nameLabel: '氏名', natLabel: '国籍', roomFieldLabel: '部屋番号',
+    inLabel: 'IN（到着日）', outLabel: 'Out（退去日）',
+    visaTypeLabel: 'Visa type', visaStartLabel: 'Visa start', visaEndLabel: 'Visa end',
+    addBtn: '追加する', updateBtn: '更新する', cancelBtn: 'キャンセル', editBtn: '編集', deleteBtn: '削除',
+    saveNote: '同じ店舗タブを開いた人全員に共有されるデータです。追加・編集・削除はすぐに反映されます。',
+    emptyState: 'まだスタッフが登録されていません。上のフォームから追加してください。',
+    validationRequired: '氏名・IN日・Out日をすべて入力してください。',
+    validationDateOrder: 'IN日はOut日より前の日付にしてください。',
+    validationVisaOrder: 'Visa startはVisa endより前の日付にしてください。',
+    updateSuccess: (n)=> `${n} さんの情報を更新しました。`,
+    addSuccess: (n,s)=> `${n} さんを Slot ${s} に追加しました。`,
+    editingMsg: (n,s)=> `編集中: ${n}（Slot ${s}）`,
+    nightsSuffix: '泊', slotShort: 'Slot',
+    weekdays: ['日','月','火','水','木','金','土'],
+    monthFmt: (y,m)=> `${y}年 ${m+1}月`,
+    monthBandFmt: (m)=> `${m+1}月`,
+  },
+  en: {
+    tagline: 'FIKA Inc. / YAMAAI Inc. — CREW FA Management',
+    brandTitle: 'FIKA FA Management',
+    subtitle: 'FA Staff Stay Schedule (10 slots)',
+    period: 'Period', todayLabel: 'Today', todayLegend: 'Today',
+    vacantLabel: 'Vacant', nextLabel: 'Next', noPlan: 'No upcoming stay', roomLabel: 'Room',
+    footnote: '＜＜ = IN (arrival)   /   ＞＞ = Out (departure)  ｜ Hover a bar for details.',
+    vacancyTitle: 'Monthly Calendar (Vacancy)',
+    vacancySub: 'Each day is colored by how many slots are vacant. Hover a date for details.',
+    legendFull: 'Full (0 vacant)', legendLow: 'Partially vacant (1–3)', legendHigh: 'Mostly vacant (4+)',
+    fullDay: 'Full', vacantSlotsPrefix: 'Vacant slots', occupiedSlotsPrefix: 'Occupied',
+    staffPanelTitle: 'Add / Edit Staff',
+    staffPanelSubPrefix: 'Add or edit staff for ', staffPanelSubSuffix: '.',
+    slotLabel: 'Slot', nameLabel: 'Name', natLabel: 'Nationality', roomFieldLabel: 'Room No.',
+    inLabel: 'IN (arrival)', outLabel: 'Out (departure)',
+    visaTypeLabel: 'Visa type', visaStartLabel: 'Visa start', visaEndLabel: 'Visa end',
+    addBtn: 'Add', updateBtn: 'Update', cancelBtn: 'Cancel', editBtn: 'Edit', deleteBtn: 'Delete',
+    saveNote: 'This data is shared with everyone viewing the same property tab. Changes apply instantly.',
+    emptyState: 'No staff registered yet. Add one using the form above.',
+    validationRequired: 'Please fill in name, IN date, and Out date.',
+    validationDateOrder: 'IN date must be before Out date.',
+    validationVisaOrder: 'Visa start must be before Visa end.',
+    updateSuccess: (n)=> `Updated ${n}'s info.`,
+    addSuccess: (n,s)=> `Added ${n} to Slot ${s}.`,
+    editingMsg: (n,s)=> `Editing: ${n} (Slot ${s})`,
+    nightsSuffix: ' nights', slotShort: 'Slot',
+    weekdays: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    monthFmt: (y,m)=> `${['January','February','March','April','May','June','July','August','September','October','November','December'][m]} ${y}`,
+    monthBandFmt: (m)=> ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m],
+  }
+};
+let lang = 'ja';
+function t(key){ return I18N[lang][key]; }
+
+/* ============ CONFIG ============ */
+const DAY_W = 26;
+const WINDOW_MONTHS = 7;
+let viewStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1); // anchored to current month
+const today = new Date();
+const colors = ['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8','--c9','--c10','--c11','--c12'];
+
+function viewEnd(){ return new Date(viewStart.getFullYear(), viewStart.getMonth()+WINDOW_MONTHS, 0); }
+function totalDaysView(){ return daysBetween(viewStart, viewEnd())+1; }
+
+const PROPERTIES = [
+  { key:'fukuoka',       name:'UNPLAN Fukuoka',            accent:'#2F6F62' },
+  { key:'kagurazaka',    name:'UNPLAN Kagurazaka',         accent:'#8A6A2E' },
+  { key:'shinjuku',      name:'UNPLAN Shinjuku',           accent:'#3D5A91' },
+  { key:'village_hakuba',name:'UNPLAN Village Hakuba',     accent:'#455C7A' },
+  { key:'iwatake',       name:'Iwatake',                   accent:'#6B4C7A' },
+];
+
+function emptySlots(){
+  const arr=[]; for(let i=1;i<=10;i++) arr.push({slot:i, stays:[]}); return arr;
+}
+
+const SEED = {
+  fukuoka: [
+    { slot:1, stays:[
+      {name:'Adlgessa', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-05-01', end:'2026-05-03'},
+      {name:'Nick',     nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-05-07', end:'2026-08-01'},
+      {name:'Luca',     nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-10-05', end:'2026-11-30'},
+    ]},
+    { slot:2, stays:[
+      {name:'Julia', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-05-01', end:'2026-05-13'},
+      {name:'Jack',  nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-05-14', end:'2026-08-31'},
+    ]},
+    { slot:3, stays:[
+      {name:'Dumas', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-05-18', end:'2026-07-18'},
+      {name:'Nana',  nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-07-19', end:'2026-09-19'},
+    ]},
+    { slot:4, stays:[
+      {name:'Marcus', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-05-01', end:'2026-05-23'},
+      {name:'Esther', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-06-01', end:'2026-06-30'},
+      {name:'Carlo',  nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-07-16', end:'2026-08-17'},
+    ]},
+    { slot:5, stays:[
+      {name:'Charlolte', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-06-08', end:'2026-07-15'},
+      {name:'Thalia',    nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-08-16', end:'2026-11-17'},
+    ]},
+    { slot:6, stays:[
+      {name:'Alena', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-05-01', end:'2026-07-17'},
+      {name:'Ethan', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-08-01', end:'2026-08-31'},
+    ]},
+    { slot:7, stays:[
+      {name:'Aaron', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-05-14', end:'2026-06-25'},
+    ]},
+    { slot:8, stays:[
+      {name:'Alex', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-06-02', end:'2026-07-31'},
+    ]},
+    { slot:9, stays:[
+      {name:'Ayami', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-07-01', end:'2026-09-01'},
+    ]},
+    { slot:10, stays:[
+      {name:'Jan', nationality:'', room:'', visaType:'', visaStart:'', visaEnd:'', start:'2026-07-17', end:'2026-09-18'},
+    ]},
+  ],
+};
+
+/* ============ STATE ============ */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxQDqtpSTbQLTCrFK9I-FWEXIkCKseFaGujFrtAyC4yHm0ppv4oA4p14F0iL8_bKj6_/exec';
+let currentPropKey = PROPERTIES[0].key;
+let slots = [];
+let nameColor = {};
+let editState = null; // rowIndex of the stay being edited, or null
+let syncError = false;
+
+/* ============ HELPERS ============ */
+function fmt(d){ return `${d.getMonth()+1}/${d.getDate()}`; }
+function fmtFull(d){ return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+function dayIndex(dateStr){ return daysBetween(viewStart, new Date(dateStr+'T00:00:00')); }
+function isWeekend(d){ const wd=d.getDay(); return wd===0||wd===6; }
+function currentProperty(){ return PROPERTIES.find(p=>p.key===currentPropKey); }
+
+function activeStayOn(stays, d){
+  for(const st of stays){
+    const s=new Date(st.start+'T00:00:00'), e=new Date(st.end+'T00:00:00');
+    if(d>=s && d<=e) return st;
+  }
+  return null;
+}
+function nextStayAfter(stays, d){
+  let best=null;
+  for(const st of stays){
+    const s=new Date(st.start+'T00:00:00');
+    if(s>d && (!best || s<new Date(best.start+'T00:00:00'))) best=st;
+  }
+  return best;
+}
+function vacantSlotsOn(d){
+  const vacant=[]; slots.forEach(s=>{ if(!activeStayOn(s.stays,d)) vacant.push(s.slot); }); return vacant;
+}
+
+/* ============ DATA LOAD/SAVE (Google Sheets via Apps Script) ============ */
+async function gasGet(propKey){
+  const res = await fetch(`${GAS_URL}?property=${encodeURIComponent(propKey)}`);
+  if(!res.ok) throw new Error('GET failed: '+res.status);
+  return await res.json();
+}
+async function gasPost(payload){
+  // text/plain avoids a CORS preflight; Apps Script still parses e.postData.contents as JSON
+  const res = await fetch(GAS_URL, {
+    method:'POST',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  if(!res.ok) throw new Error('POST failed: '+res.status);
+  return await res.json();
+}
+
+function rowsToSlots(rows){
+  const arr = emptySlots();
+  rows.forEach(r=>{
+    const slotNo = parseInt(r.Slot);
+    const bucket = arr.find(s=>s.slot===slotNo);
+    if(!bucket) return;
+    bucket.stays.push({
+      name: r.Name || '',
+      nationality: r.Nationality || '',
+      room: r.Room || '',
+      visaType: r.VisaType || '',
+      visaStart: r.VisaStart || '',
+      visaEnd: r.VisaEnd || '',
+      start: r.StayStart || '',
+      end: r.StayEnd || '',
+      _rowIndex: r.rowIndex,
+    });
+  });
+  arr.forEach(s=> s.stays.sort((a,b)=> new Date(a.start)-new Date(b.start)));
+  return arr;
+}
+
+async function loadProperty(propKey){
+  syncError = false;
+  try{
+    const rows = await gasGet(propKey);
+    slots = rowsToSlots(rows);
+    // one-time auto-seed of historical Fukuoka data into the sheet if it's empty
+    if(propKey==='fukuoka' && rows.length===0 && SEED.fukuoka){
+      for(const s of SEED.fukuoka){
+        for(const st of s.stays){
+          await gasPost({ action:'add', Property:'fukuoka', Slot:s.slot, Name:st.name,
+            Nationality:st.nationality, Room:st.room, VisaType:st.visaType,
+            VisaStart:st.visaStart, VisaEnd:st.visaEnd, StayStart:st.start, StayEnd:st.end });
+        }
+      }
+      const refreshed = await gasGet(propKey);
+      slots = rowsToSlots(refreshed);
+    }
+  }catch(e){
+    console.error('Sheet load failed', e);
+    syncError = true;
+    slots = emptySlots();
+  }
+}
+async function saveAndRender(){
+  await loadProperty(currentPropKey);
+  renderAll();
+}
+async function switchProperty(propKey){
+  if(editState) cancelEdit();
+  currentPropKey = propKey;
+  document.getElementById('propSelect').value = propKey;
+  const p = currentProperty();
+  document.documentElement.style.setProperty('--accent', p.accent);
+  document.getElementById('brandLogo').textContent = p.name.trim().charAt(0);
+  await loadProperty(propKey);
+  renderAll();
+}
+/* ============ LANGUAGE ============ */
+function setLang(newLang){
+  lang = newLang;
+  document.querySelectorAll('.lang-btn').forEach(el=> el.classList.toggle('active', el.dataset.lang===lang));
+  applyStaticI18n();
+  renderAll();
+}
+function applyStaticI18n(){
+  document.getElementById('brandTitle').textContent = t('brandTitle');
+  document.getElementById('mastheadSub').textContent = t('subtitle');
+  document.getElementById('footNote').textContent = t('footnote');
+  document.getElementById('vacancyTitle').textContent = t('vacancyTitle');
+  document.getElementById('vacancySub').textContent = t('vacancySub');
+  document.getElementById('legendFullTxt').textContent = t('legendFull');
+  document.getElementById('legendLowTxt').textContent = t('legendLow');
+  document.getElementById('legendHighTxt').textContent = t('legendHigh');
+  document.getElementById('staffPanelTitle').textContent = t('staffPanelTitle');
+  document.getElementById('lbl-slot').textContent = t('slotLabel');
+  document.getElementById('lbl-name').textContent = t('nameLabel');
+  document.getElementById('lbl-nat').textContent = t('natLabel');
+  document.getElementById('lbl-room').textContent = t('roomFieldLabel');
+  document.getElementById('lbl-in').textContent = t('inLabel');
+  document.getElementById('lbl-out').textContent = t('outLabel');
+  document.getElementById('lbl-visatype').textContent = t('visaTypeLabel');
+  document.getElementById('lbl-visastart').textContent = t('visaStartLabel');
+  document.getElementById('lbl-visaend').textContent = t('visaEndLabel');
+  document.getElementById('f-add').textContent = editState ? t('updateBtn') : t('addBtn');
+  document.getElementById('f-cancel').textContent = t('cancelBtn');
+  document.getElementById('saveNoteTxt').textContent = t('saveNote');
+}
+
+/* ============ RENDER: chrome ============ */
+function initPropSelect(){
+  const sel = document.getElementById('propSelect');
+  sel.innerHTML = PROPERTIES.map(p=>`<option value="${p.key}">${p.name}</option>`).join('');
+  sel.value = currentPropKey;
+  sel.addEventListener('change', ()=> switchProperty(sel.value));
+}
+
+function renderMeta(){
+  const p = currentProperty();
+  document.getElementById('propTitle').textContent = p.name;
+  document.getElementById('mastheadSub').innerHTML =
+    `${fmtFull(viewStart)} 〜 ${fmtFull(viewEnd())}`;
+  document.getElementById('metaBox').innerHTML =
+    `${t('todayLabel')}: <b>${fmtFull(today)}</b>`;
+  document.getElementById('rangeTxt').textContent = `${fmtFull(viewStart)} — ${fmtFull(viewEnd())}`;
+  document.getElementById('staffPanelSub') && (document.getElementById('staffPanelSub').innerHTML =
+    `${t('staffPanelSubPrefix')}<b>${p.name}</b>${t('staffPanelSubSuffix')}`);
+  const banner = document.getElementById('syncBanner');
+  if(syncError){
+    banner.style.display = 'block';
+    banner.textContent = lang==='ja'
+      ? '⚠️ スプレッドシートに接続できませんでした。Apps ScriptのデプロイURL・アクセス権限・FA_DBシート名をご確認ください。'
+      : '⚠️ Could not connect to the spreadsheet. Please check the Apps Script deployment URL, access permissions, and the FA_DB sheet name.';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function rebuildColors(){
+  nameColor = {};
+  let ci=0;
+  slots.forEach(s=>s.stays.forEach(st=>{
+    if(!(st.name in nameColor)){ nameColor[st.name]=colors[ci%colors.length]; ci++; }
+  }));
+}
+
+function renderLegend(){
+  const html = Object.entries(nameColor).map(([name,cv])=>
+    `<span><i style="background:var(${cv})"></i>${name}</span>`
+  ).join('');
+  document.getElementById('legendBox').innerHTML = html + `<span><i class="dot-today"></i>${t('todayLegend')}</span>`;
+}
+
+/* ============ RENDER: status ============ */
+function renderStatus(){
+  const html = slots.map(s=>{
+    const cur = activeStayOn(s.stays, today);
+    const nxt = nextStayAfter(s.stays, today);
+    const nextLine = nxt ? `<div class="next-line">${t('nextLabel')}: ${nxt.name} ${fmt(new Date(nxt.start+'T00:00:00'))}〜</div>` : '';
+    if(cur){
+      return `<div class="status-card active" style="--c-active:var(${nameColor[cur.name]})">
+        <div class="slot-no">${t('slotShort')} ${s.slot}</div>
+        <div class="who">${cur.name}</div>
+        <div class="range">${fmt(new Date(cur.start+'T00:00:00'))} 〜 ${fmt(new Date(cur.end+'T00:00:00'))}</div>
+        ${cur.room ? `<div class="room-line">${t('roomLabel')}: ${cur.room}</div>` : ''}
+        ${nextLine}
+      </div>`;
+    } else {
+      return `<div class="status-card">
+        <div class="slot-no">${t('slotShort')} ${s.slot}</div>
+        <div class="who vacant">${t('vacantLabel')}</div>
+        <div class="range">${nxt ? '' : t('noPlan')}</div>
+        ${nextLine}
+      </div>`;
+    }
+  }).join('');
+  document.getElementById('statusPanel').innerHTML = html;
+}
+
+/* ============ RENDER: timeline ============ */
+function renderTimeline(){
+  const vs = viewStart, ve = viewEnd(), td = totalDaysView();
+  const timelineWidth = td * DAY_W;
+  const container = document.getElementById('timeline');
+
+  let monthHtml = '<div class="month-band"><div class="cell-label" style="border-right:1px solid var(--line-strong);"></div><div style="display:flex;">';
+  {
+    let cursor = new Date(vs);
+    while(cursor <= ve){
+      const y=cursor.getFullYear(), m=cursor.getMonth();
+      const monthStart = new Date(y,m,1) < vs ? vs : new Date(y,m,1);
+      const monthEnd = new Date(y,m+1,0) > ve ? ve : new Date(y,m+1,0);
+      const w = (daysBetween(monthStart,monthEnd)+1)*DAY_W;
+      monthHtml += `<div class="month-cell" style="width:${w}px;min-width:${w}px;">${t('monthBandFmt')(m)}</div>`;
+      cursor = new Date(y,m+1,1);
+    }
+  }
+  monthHtml += '</div></div>';
+
+  let dayHtml = '<div class="day-band"><div class="cell-label" style="border-right:1px solid var(--line-strong);"></div><div style="display:flex;">';
+  for(let i=0;i<td;i++){
+    const d = addDays(vs,i);
+    const wd = d.getDay();
+    const cls = isWeekend(d) ? ' weekend' : '';
+    const wcls = wd===0?' sun':(wd===6?' sat':'');
+    dayHtml += `<div class="day-cell${cls}${wcls}"><span class="dnum">${d.getDate()}</span></div>`;
+  }
+  dayHtml += '</div></div>';
+
+  let rowsHtml = '';
+  slots.forEach(s=>{
+    rowsHtml += `<div class="grid-row">
+      <div class="cell-label">${t('slotShort')} ${s.slot}</div>
+      <div class="lane" style="width:${timelineWidth}px;">
+        <div class="lane-bg">`;
+    for(let i=0;i<td;i++){
+      const d = addDays(vs,i);
+      rowsHtml += `<div class="dcell${isWeekend(d)?' weekend':''}"></div>`;
+    }
+    rowsHtml += `</div>`;
+    s.stays.forEach(st=>{
+      const s0 = dayIndex(st.start);
+      const e0 = dayIndex(st.end);
+      if(e0 < 0 || s0 >= td) return; // outside current window
+      const left = s0*DAY_W;
+      const width = (e0-s0+1)*DAY_W - 4;
+      const natBadge = st.nationality ? `<span class="nat-badge">${st.nationality}</span>` : '';
+      const roomBadge = st.room ? `<span class="room-badge">${st.room}</span>` : '';
+      rowsHtml += `<div class="bar" data-name="${st.name}" data-start="${st.start}" data-end="${st.end}"
+         data-nat="${st.nationality||''}" data-room="${st.room||''}"
+         data-visatype="${st.visaType||''}" data-visastart="${st.visaStart||''}" data-visaend="${st.visaEnd||''}"
+         style="left:${left+2}px; width:${width}px; background:var(${nameColor[st.name]});">
+         ${roomBadge}${natBadge}<span class="bar-label">${st.name}</span></div>`;
+    });
+    rowsHtml += `</div></div>`;
+  });
+
+  const todayIdx = daysBetween(vs, today);
+  let todayLineHtml = '';
+  if(todayIdx>=0 && todayIdx<td){
+    const leftPx = 96 + todayIdx*DAY_W + DAY_W/2;
+    todayLineHtml = `<div class="today-line" style="left:${leftPx}px; height:100%;">
+        <div class="today-flag">${fmt(today)}</div>
+      </div>`;
+  }
+
+  container.innerHTML = monthHtml + dayHtml + rowsHtml;
+  container.style.position = 'relative';
+  container.insertAdjacentHTML('beforeend', todayLineHtml);
+}
+
+/* ============ RENDER: vacancy calendar ============ */
+function renderVacancyCalendar(){
+  const vs = viewStart, ve = viewEnd();
+  const wrap = document.getElementById('monthGrids');
+  let html = '';
+  let cursor = new Date(vs.getFullYear(), vs.getMonth(), 1);
+  const lastMonth = new Date(ve.getFullYear(), ve.getMonth(), 1);
+  const wd = t('weekdays');
+
+  while(cursor <= lastMonth){
+    const y=cursor.getFullYear(), m=cursor.getMonth();
+    const firstOfMonth = new Date(y,m,1);
+    const lastOfMonth = new Date(y,m+1,0);
+    const startWeekday = firstOfMonth.getDay();
+
+    html += `<div class="month-card"><h3>${t('monthFmt')(y,m)}</h3>
+      <div class="wk-header">${wd.map(w=>`<span>${w}</span>`).join('')}</div>
+      <div class="wk-grid">`;
+    for(let i=0;i<startWeekday;i++) html += `<div class="day-box empty"></div>`;
+    for(let dnum=1; dnum<=lastOfMonth.getDate(); dnum++){
+      const d = new Date(y,m,dnum);
+      if(d<vs || d>ve){ html += `<div class="day-box empty"></div>`; continue; }
+      const vac = vacantSlotsOn(d);
+      let cls = 'v0';
+      if(vac.length>=4) cls='v-high'; else if(vac.length>=1) cls='v-low';
+      const isToday = d.toDateString()===today.toDateString();
+      html += `<div class="day-box ${cls}${isToday?' today-box':''}" data-date="${y}-${String(m+1).padStart(2,'0')}-${String(dnum).padStart(2,'0')}">
+        ${dnum}${vac.length ? `<span class="db-badge">${vac.length}</span>` : ''}
+      </div>`;
+    }
+    html += `</div></div>`;
+    cursor = new Date(y,m+1,1);
+  }
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('.day-box[data-date]').forEach(el=>{
+    el.addEventListener('mouseenter', e=>{
+      const d = new Date(el.dataset.date+'T00:00:00');
+      const vac = vacantSlotsOn(d);
+      const tip = document.getElementById('tooltip');
+      const label = vac.length ? `${t('vacantSlotsPrefix')}: ${t('slotShort')} ${vac.join(', ')}` : t('fullDay');
+      tip.innerHTML = `<b>${fmtFull(d)}</b><div class="tt-sub">${label} (${10-vac.length}/10 ${t('occupiedSlotsPrefix')})</div>`;
+      tip.style.display = 'block';
+    });
+    el.addEventListener('mousemove', e=>{
+      const tip = document.getElementById('tooltip');
+      tip.style.left = (e.clientX+14)+'px';
+      tip.style.top = (e.clientY+14)+'px';
+    });
+    el.addEventListener('mouseleave', ()=>{ document.getElementById('tooltip').style.display='none'; });
+  });
+}
+
+/* ============ RENDER: manage list ============ */
+function renderManageList(){
+  const items = [];
+  slots.forEach(s=> s.stays.forEach((st,idx)=> items.push({slot:s.slot, idx, st})));
+  items.sort((a,b)=> new Date(a.st.start) - new Date(b.st.start));
+
+  if(items.length===0){
+    document.getElementById('manageList').innerHTML = `<div class="empty-state">${t('emptyState')}</div>`;
+    return;
+  }
+
+  document.getElementById('manageList').innerHTML = items.map(it=>{
+    const st = it.st;
+    const tags = [st.room?`[${st.room}]`:'', st.nationality?`(${st.nationality})`:''].filter(Boolean).join(' ');
+    const visaLine = (st.visaType || st.visaStart || st.visaEnd)
+      ? `<div class="mi-visa">Visa: ${st.visaType||'—'} ${st.visaStart?fmt(new Date(st.visaStart+'T00:00:00')):''}${st.visaStart||st.visaEnd?' 〜 ':''}${st.visaEnd?fmt(new Date(st.visaEnd+'T00:00:00')):''}</div>`
+      : '';
+    return `<div class="manage-item">
+      <div class="mi-left">
+        <span class="mi-name">${t('slotShort')}${it.slot} ・ ${st.name} ${tags?`<span class="mi-tag">${tags}</span>`:''}</span>
+        <span class="mi-range">${fmt(new Date(st.start+'T00:00:00'))} 〜 ${fmt(new Date(st.end+'T00:00:00'))}</span>
+        ${visaLine}
+      </div>
+      <div class="mi-actions">
+        <button data-row="${st._rowIndex}" class="edit-btn">${t('editBtn')}</button>
+        <button data-row="${st._rowIndex}" class="del-btn">${t('deleteBtn')}</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const rowIndex = parseInt(btn.dataset.row);
+      btn.textContent = '…';
+      btn.disabled = true;
+      try{ await gasPost({ action:'delete', rowIndex }); }
+      catch(e){ console.error('delete failed', e); }
+      if(editState === rowIndex) cancelEdit();
+      await saveAndRender();
+    });
+  });
+  document.querySelectorAll('.edit-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const rowIndex = parseInt(btn.dataset.row);
+      let target = null;
+      slots.forEach(s=> s.stays.forEach(st=>{ if(st._rowIndex===rowIndex) target = {slot:s.slot, st}; }));
+      if(target) startEdit(target.slot, target.st);
+    });
+  });
+}
+
+/* ============ FORM ============ */
+function populateSlotSelect(){
+  document.getElementById('f-slot').innerHTML =
+    slots.map(s=>`<option value="${s.slot}">${t('slotShort')} ${s.slot}</option>`).join('');
+}
+function populateNameOptions(){
+  const names = new Set();
+  slots.forEach(s=> s.stays.forEach(st=> { if(st.name) names.add(st.name); }));
+  document.getElementById('nameOptions').innerHTML =
+    Array.from(names).sort().map(n=>`<option value="${n}"></option>`).join('');
+}
+function startEdit(slotNo, st){
+  editState = st._rowIndex;
+  document.getElementById('f-slot').value = slotNo;
+  document.getElementById('f-name').value = st.name;
+  document.getElementById('f-nat').value = st.nationality || '';
+  document.getElementById('f-room').value = st.room || '';
+  document.getElementById('f-start').value = st.start;
+  document.getElementById('f-end').value = st.end;
+  document.getElementById('f-visa-type').value = st.visaType || '';
+  document.getElementById('f-visa-start').value = st.visaStart || '';
+  document.getElementById('f-visa-end').value = st.visaEnd || '';
+  document.getElementById('f-add').textContent = t('updateBtn');
+  document.getElementById('f-cancel').style.display = 'inline-block';
+  document.getElementById('f-msg').textContent = t('editingMsg')(st.name, slotNo);
+  document.getElementById('f-msg').className = 'form-msg';
+  document.querySelectorAll('.panel')[1].scrollIntoView({behavior:'smooth', block:'center'});
+}
+function cancelEdit(){
+  editState = null;
+  ['f-name','f-nat','f-room','f-start','f-end','f-visa-type','f-visa-start','f-visa-end'].forEach(id=>{
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f-add').textContent = t('addBtn');
+  document.getElementById('f-cancel').style.display = 'none';
+  document.getElementById('f-msg').textContent = '';
+}
+function readForm(){
+  return {
+    slotNo: parseInt(document.getElementById('f-slot').value),
+    name: document.getElementById('f-name').value.trim(),
+    nationality: document.getElementById('f-nat').value.trim(),
+    room: document.getElementById('f-room').value.trim(),
+    start: document.getElementById('f-start').value,
+    end: document.getElementById('f-end').value,
+    visaType: document.getElementById('f-visa-type').value.trim(),
+    visaStart: document.getElementById('f-visa-start').value,
+    visaEnd: document.getElementById('f-visa-end').value,
+  };
+}
+document.getElementById('f-add').addEventListener('click', async ()=>{
+  const msg = document.getElementById('f-msg');
+  const addBtn = document.getElementById('f-add');
+  const f = readForm();
+  if(!f.name || !f.start || !f.end){ msg.textContent=t('validationRequired'); msg.className='form-msg err'; return; }
+  if(new Date(f.start) > new Date(f.end)){ msg.textContent=t('validationDateOrder'); msg.className='form-msg err'; return; }
+  if(f.visaStart && f.visaEnd && new Date(f.visaStart) > new Date(f.visaEnd)){ msg.textContent=t('validationVisaOrder'); msg.className='form-msg err'; return; }
+
+  const payloadFields = {
+    Property: currentPropKey, Slot: f.slotNo, Name: f.name, Nationality: f.nationality,
+    Room: f.room, VisaType: f.visaType, VisaStart: f.visaStart, VisaEnd: f.visaEnd,
+    StayStart: f.start, StayEnd: f.end
+  };
+
+  addBtn.disabled = true;
+  try{
+    if(editState){
+      await gasPost({ action:'update', rowIndex: editState, ...payloadFields });
+      await saveAndRender();
+      msg.textContent = t('updateSuccess')(f.name);
+      msg.className = 'form-msg ok';
+      cancelEdit();
+    } else {
+      await gasPost({ action:'add', ...payloadFields });
+      await saveAndRender();
+      msg.textContent = t('addSuccess')(f.name, f.slotNo);
+      msg.className = 'form-msg ok';
+      ['f-name','f-nat','f-room','f-start','f-end','f-visa-type','f-visa-start','f-visa-end'].forEach(id=>{
+        document.getElementById(id).value = '';
+      });
+    }
+  }catch(e){
+    console.error('save failed', e);
+    msg.textContent = lang==='ja' ? 'スプレッドシートへの保存に失敗しました。接続を確認してください。' : 'Failed to save to the spreadsheet. Please check the connection.';
+    msg.className = 'form-msg err';
+  } finally {
+    addBtn.disabled = false;
+  }
+});
+document.getElementById('f-cancel').addEventListener('click', cancelEdit);
+
+/* ============ period nav ============ */
+document.getElementById('navPrev').addEventListener('click', ()=>{
+  viewStart = new Date(viewStart.getFullYear(), viewStart.getMonth()-1, 1);
+  renderAll();
+});
+document.getElementById('navNext').addEventListener('click', ()=>{
+  viewStart = new Date(viewStart.getFullYear(), viewStart.getMonth()+1, 1);
+  renderAll();
+});
+document.getElementById('refreshBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  await saveAndRender();
+  btn.disabled = false;
+});
+
+/* ============ language toggle ============ */
+document.querySelectorAll('.lang-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=> setLang(btn.dataset.lang));
+});
+
+/* ============ tooltip (bars) ============ */
+function attachTooltip(){
+  const container = document.getElementById('timeline');
+  const tip = document.getElementById('tooltip');
+  container.addEventListener('mouseover', e=>{
+    const bar = e.target.closest('.bar');
+    if(!bar) return;
+    const name = bar.dataset.name;
+    const s = new Date(bar.dataset.start+'T00:00:00');
+    const e2 = new Date(bar.dataset.end+'T00:00:00');
+    const nights = daysBetween(s,e2);
+    const tags = [bar.dataset.room, bar.dataset.nat].filter(Boolean).join(' / ');
+    let visaLine = '';
+    if(bar.dataset.visatype || bar.dataset.visastart || bar.dataset.visaend){
+      const vs = bar.dataset.visastart ? fmt(new Date(bar.dataset.visastart+'T00:00:00')) : '';
+      const ve = bar.dataset.visaend ? fmt(new Date(bar.dataset.visaend+'T00:00:00')) : '';
+      visaLine = `<div class="tt-sub">Visa: ${bar.dataset.visatype||'—'} ${vs}${(vs||ve)?' 〜 ':''}${ve}</div>`;
+    }
+    tip.innerHTML = `<b>${name}</b>${tags?' ('+tags+')':''}<br>${fmt(s)} 〜 ${fmt(e2)}（${nights}${t('nightsSuffix')}）${visaLine}`;
+    tip.style.display='block';
+  });
+  container.addEventListener('mousemove', e=>{
+    tip.style.left = (e.clientX+14)+'px'; tip.style.top = (e.clientY+14)+'px';
+  });
+  container.addEventListener('mouseout', e=>{
+    if(e.target.closest('.bar')) tip.style.display='none';
+  });
+}
+
+/* ============ MAIN RENDER ============ */
+function renderAll(){
+  rebuildColors();
+  renderMeta();
+  renderLegend();
+  renderStatus();
+  renderTimeline();
+  renderVacancyCalendar();
+  renderManageList();
+  populateSlotSelect();
+  populateNameOptions();
+  attachTooltip();
+}
+
+(async function init(){
+  initPropSelect();
+  document.querySelectorAll('.lang-btn').forEach(el=> el.classList.toggle('active', el.dataset.lang===lang));
+  const p = currentProperty();
+  document.documentElement.style.setProperty('--accent', p.accent);
+  document.getElementById('brandLogo').textContent = p.name.trim().charAt(0);
+  applyStaticI18n();
+  await loadProperty(currentPropKey);
+  renderAll();
+})();
+</script>
+</body>
+</html>
