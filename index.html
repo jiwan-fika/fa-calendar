@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -47,6 +48,25 @@
 
   .appbar-right{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
 
+  .view-toggle{ display:flex; gap:6px; }
+  .view-btn{
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:rgba(255,255,255,.75);
+    padding:7px 14px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;
+  }
+  .view-btn:hover{ background:rgba(255,255,255,.16); color:#fff; }
+  .view-btn.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  .roster-table-wrap{ overflow-x:auto; }
+  .roster-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .roster-table th, .roster-table td{
+    padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap;
+  }
+  .roster-table th{
+    font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--ink-soft);
+    border-bottom:2px solid var(--ink);
+  }
+  .roster-table tr:hover td{ background:var(--paper); }
+  .roster-table td.rt-name{ font-weight:700; }
   .prop-select-wrap{ position:relative; display:flex; align-items:center; gap:6px; }
   .prop-select-wrap .pin{ font-size:13px; }
   #propSelect{
@@ -81,6 +101,24 @@
   .masthead .sub{ font-size:12.5px; color:var(--ink-soft); letter-spacing:.3px; }
   .masthead .meta{ text-align:right; font-size:11.5px; color:var(--ink-soft); line-height:1.6; }
   .masthead .meta b{ color:var(--ink); }
+
+  .slot-config-row{
+    display:flex; align-items:center; gap:6px;
+    font-size:12px; color:var(--ink-soft); margin-bottom:10px;
+  }
+  .slot-config-row #slotConfigCount{ font-weight:800; color:var(--ink); }
+  .slot-config-row button{
+    background:var(--card); border:1px solid var(--line-strong); color:var(--ink);
+    padding:2px 8px; border-radius:5px; font-size:11px; cursor:pointer;
+  }
+  .slot-config-row button:hover{ background:var(--line); }
+  .slot-config-row input{
+    font-size:12px; padding:3px 6px; border:1px solid var(--line-strong); border-radius:5px;
+    background:var(--paper); color:var(--ink);
+  }
+  #slotConfigMsg{ font-size:11px; }
+  #slotConfigMsg.err{ color:var(--today); font-weight:700; }
+  #slotConfigMsg.ok{ color:var(--c1); font-weight:700; }
 
   .period-nav{
     display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;
@@ -260,6 +298,10 @@
     </div>
   </div>
   <div class="appbar-right">
+    <div class="view-toggle">
+      <button class="view-btn active" data-view="calendar" id="viewBtnCalendar">📅 —</button>
+      <button class="view-btn" data-view="roster" id="viewBtnRoster">📋 —</button>
+    </div>
     <div class="prop-select-wrap">
       <span class="pin">📍</span>
       <select id="propSelect"></select>
@@ -283,6 +325,19 @@
     <div class="meta" id="metaBox"></div>
   </div>
 
+  <div class="slot-config-row">
+    <span id="slotConfigLabel">—</span>
+    <span id="slotConfigCount">10</span>
+    <button id="slotConfigEditBtn">✎</button>
+    <span id="slotConfigEditor" style="display:none;">
+      <input type="number" id="slotConfigInput" min="1" max="40" style="width:60px;">
+      <button id="slotConfigSaveBtn">✓</button>
+      <button id="slotConfigCancelBtn">✕</button>
+    </span>
+    <span id="slotConfigMsg"></span>
+  </div>
+
+  <div id="calendarSection">
   <div class="period-nav">
     <button id="navPrev">◀</button>
     <span class="range-txt" id="rangeTxt"></span>
@@ -310,6 +365,17 @@
     </div>
     <div class="month-grids" id="monthGrids"></div>
   </div>
+  </div>
+
+  <div id="rosterSection" style="display:none;">
+    <div class="panel">
+      <h2 id="rosterTitle">—</h2>
+      <div class="panel-sub" id="rosterSub">—</div>
+      <div class="roster-table-wrap">
+        <table class="roster-table" id="rosterTable"></table>
+      </div>
+    </div>
+  </div>
 
   <div class="panel">
     <h2 id="staffPanelTitle">—</h2>
@@ -324,6 +390,17 @@
       </label>
       <label><span id="lbl-nat">—</span>
         <input type="text" id="f-nat" placeholder="e.g. JP / FR">
+      </label>
+      <label><span id="lbl-gender">—</span>
+        <select id="f-gender">
+          <option value=""></option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </label>
+      <label><span id="lbl-age">—</span>
+        <input type="number" id="f-age" min="16" max="99" placeholder="e.g. 24" style="width:70px;">
       </label>
       <label><span id="lbl-room">—</span>
         <input type="text" id="f-room" placeholder="e.g. 5A">
@@ -375,7 +452,7 @@ const I18N = {
     fullDay: '満室', vacantSlotsPrefix: '空きスロット', occupiedSlotsPrefix: '在籍',
     staffPanelTitle: 'スタッフ登録・編集',
     staffPanelSubPrefix: '選択中の店舗（', staffPanelSubSuffix: '）にスタッフを追加・編集します。',
-    slotLabel: 'スロット', nameLabel: '氏名', natLabel: '国籍', roomFieldLabel: '部屋番号',
+    slotLabel: 'スロット', nameLabel: '氏名', natLabel: '国籍', genderLabel: '性別', ageLabel: '年齢', roomFieldLabel: '部屋番号',
     inLabel: 'IN（到着日）', outLabel: 'Out（退去日）',
     visaTypeLabel: 'Visa type', visaStartLabel: 'Visa start', visaEndLabel: 'Visa end',
     addBtn: '追加する', updateBtn: '更新する', cancelBtn: 'キャンセル', editBtn: '編集', deleteBtn: '削除',
@@ -388,6 +465,14 @@ const I18N = {
     addSuccess: (n,s)=> `${n} さんを Slot ${s} に追加しました。`,
     editingMsg: (n,s)=> `編集中: ${n}（Slot ${s}）`,
     nightsSuffix: '泊', slotShort: 'Slot',
+    slotConfigLabel: 'スロット数:',
+    slotConfigTooLow: (n)=> `Slot ${n} にデータがあるため、これ以上は減らせません。`,
+    slotConfigSuccess: 'スロット数を更新しました。',
+    viewCalendar: 'カレンダー', viewRoster: '名簿',
+    rosterTitle: 'フリアコ名簿', rosterSub: 'この店舗の全スタッフ一覧です（過去〜未来すべて）。',
+    rtName: '氏名', rtSlot: 'スロット', rtNat: '国籍', rtGender: '性別', rtAge: '年齢',
+    rtRoom: '部屋', rtVisaType: 'Visaタイプ', rtVisaPeriod: 'Visa期間', rtStayPeriod: '滞在期間',
+    rosterEmpty: 'まだスタッフが登録されていません。',
     weekdays: ['日','月','火','水','木','金','土'],
     monthFmt: (y,m)=> `${y}年 ${m+1}月`,
     monthBandFmt: (m)=> `${m+1}月`,
@@ -405,7 +490,7 @@ const I18N = {
     fullDay: 'Full', vacantSlotsPrefix: 'Vacant slots', occupiedSlotsPrefix: 'Occupied',
     staffPanelTitle: 'Add / Edit Staff',
     staffPanelSubPrefix: 'Add or edit staff for ', staffPanelSubSuffix: '.',
-    slotLabel: 'Slot', nameLabel: 'Name', natLabel: 'Nationality', roomFieldLabel: 'Room No.',
+    slotLabel: 'Slot', nameLabel: 'Name', natLabel: 'Nationality', genderLabel: 'Gender', ageLabel: 'Age', roomFieldLabel: 'Room No.',
     inLabel: 'IN (arrival)', outLabel: 'Out (departure)',
     visaTypeLabel: 'Visa type', visaStartLabel: 'Visa start', visaEndLabel: 'Visa end',
     addBtn: 'Add', updateBtn: 'Update', cancelBtn: 'Cancel', editBtn: 'Edit', deleteBtn: 'Delete',
@@ -418,6 +503,14 @@ const I18N = {
     addSuccess: (n,s)=> `Added ${n} to Slot ${s}.`,
     editingMsg: (n,s)=> `Editing: ${n} (Slot ${s})`,
     nightsSuffix: ' nights', slotShort: 'Slot',
+    slotConfigLabel: 'Slot count:',
+    slotConfigTooLow: (n)=> `Can't reduce below Slot ${n} — it still has data.`,
+    slotConfigSuccess: 'Slot count updated.',
+    viewCalendar: 'Calendar', viewRoster: 'Roster',
+    rosterTitle: 'FA Staff Roster', rosterSub: 'Every staff member at this property (past, present, and future).',
+    rtName: 'Name', rtSlot: 'Slot', rtNat: 'Nationality', rtGender: 'Gender', rtAge: 'Age',
+    rtRoom: 'Room', rtVisaType: 'Visa Type', rtVisaPeriod: 'Visa Period', rtStayPeriod: 'Stay Period',
+    rosterEmpty: 'No staff registered yet.',
     weekdays: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
     monthFmt: (y,m)=> `${['January','February','March','April','May','June','July','August','September','October','November','December'][m]} ${y}`,
     monthBandFmt: (m)=> ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m],
@@ -444,8 +537,10 @@ const PROPERTIES = [
   { key:'iwatake',       name:'Iwatake',                   accent:'#6B4C7A' },
 ];
 
-function emptySlots(){
-  const arr=[]; for(let i=1;i<=10;i++) arr.push({slot:i, stays:[]}); return arr;
+const DEFAULT_SLOT_COUNT = 10;
+function emptySlots(count){
+  const n = count || DEFAULT_SLOT_COUNT;
+  const arr=[]; for(let i=1;i<=n;i++) arr.push({slot:i, stays:[]}); return arr;
 }
 
 const SEED = {
@@ -498,6 +593,9 @@ let slots = [];
 let nameColor = {};
 let editState = null; // rowIndex of the stay being edited, or null
 let syncError = false;
+let slotCounts = {}; // propKey -> configured slot count
+
+function getSlotCount(propKey){ return slotCounts[propKey] || DEFAULT_SLOT_COUNT; }
 
 /* ============ HELPERS ============ */
 function fmt(d){ return `${d.getMonth()+1}/${d.getDate()}`; }
@@ -544,15 +642,21 @@ async function gasPost(payload){
   return await res.json();
 }
 
-function rowsToSlots(rows){
-  const arr = emptySlots();
+function rowsToSlots(rows, slotCount){
+  const arr = emptySlots(slotCount);
   rows.forEach(r=>{
     const slotNo = parseInt(r.Slot);
-    const bucket = arr.find(s=>s.slot===slotNo);
-    if(!bucket) return;
+    let bucket = arr.find(s=>s.slot===slotNo);
+    if(!bucket){
+      // data exists beyond the configured slot count — still show it so nothing is silently lost
+      bucket = {slot:slotNo, stays:[]};
+      arr.push(bucket);
+    }
     bucket.stays.push({
       name: r.Name || '',
       nationality: r.Nationality || '',
+      gender: r.Gender || '',
+      age: r.Age || '',
       room: r.Room || '',
       visaType: r.VisaType || '',
       visaStart: r.VisaStart || '',
@@ -562,15 +666,32 @@ function rowsToSlots(rows){
       _rowIndex: r.rowIndex,
     });
   });
+  arr.sort((a,b)=> a.slot - b.slot);
   arr.forEach(s=> s.stays.sort((a,b)=> new Date(a.start)-new Date(b.start)));
   return arr;
 }
 
+async function loadSlotConfig(){
+  try{
+    const res = await fetch(`${GAS_URL}?config=1`);
+    const rows = await res.json();
+    slotCounts = {};
+    rows.forEach(r=>{ slotCounts[r.Property] = parseInt(r.SlotCount) || DEFAULT_SLOT_COUNT; });
+  }catch(e){
+    console.error('slot config load failed', e);
+  }
+}
+async function updateSlotCount(propKey, count){
+  await gasPost({ action:'setSlotCount', Property:propKey, SlotCount:count });
+  slotCounts[propKey] = count;
+}
+
 async function loadProperty(propKey){
   syncError = false;
+  const slotCount = getSlotCount(propKey);
   try{
     const rows = await gasGet(propKey);
-    slots = rowsToSlots(rows);
+    slots = rowsToSlots(rows, slotCount);
     // one-time auto-seed of historical Fukuoka data into the sheet if it's empty
     if(propKey==='fukuoka' && rows.length===0 && SEED.fukuoka){
       for(const s of SEED.fukuoka){
@@ -581,12 +702,12 @@ async function loadProperty(propKey){
         }
       }
       const refreshed = await gasGet(propKey);
-      slots = rowsToSlots(refreshed);
+      slots = rowsToSlots(refreshed, slotCount);
     }
   }catch(e){
     console.error('Sheet load failed', e);
     syncError = true;
-    slots = emptySlots();
+    slots = emptySlots(slotCount);
   }
 }
 async function saveAndRender(){
@@ -623,6 +744,8 @@ function applyStaticI18n(){
   document.getElementById('lbl-slot').textContent = t('slotLabel');
   document.getElementById('lbl-name').textContent = t('nameLabel');
   document.getElementById('lbl-nat').textContent = t('natLabel');
+  document.getElementById('lbl-gender').textContent = t('genderLabel');
+  document.getElementById('lbl-age').textContent = t('ageLabel');
   document.getElementById('lbl-room').textContent = t('roomFieldLabel');
   document.getElementById('lbl-in').textContent = t('inLabel');
   document.getElementById('lbl-out').textContent = t('outLabel');
@@ -632,6 +755,11 @@ function applyStaticI18n(){
   document.getElementById('f-add').textContent = editState ? t('updateBtn') : t('addBtn');
   document.getElementById('f-cancel').textContent = t('cancelBtn');
   document.getElementById('saveNoteTxt').textContent = t('saveNote');
+  document.getElementById('slotConfigLabel').textContent = t('slotConfigLabel');
+  document.getElementById('viewBtnCalendar').textContent = '📅 ' + t('viewCalendar');
+  document.getElementById('viewBtnRoster').textContent = '📋 ' + t('viewRoster');
+  document.getElementById('rosterTitle').textContent = t('rosterTitle');
+  document.getElementById('rosterSub').textContent = t('rosterSub');
 }
 
 /* ============ RENDER: chrome ============ */
@@ -830,6 +958,57 @@ function renderVacancyCalendar(){
 }
 
 /* ============ RENDER: manage list ============ */
+/* ============ RENDER: roster ============ */
+function renderRoster(){
+  const tbl = document.getElementById('rosterTable');
+  const items = [];
+  slots.forEach(s=> s.stays.forEach(st=> items.push({slot:s.slot, st})));
+  items.sort((a,b)=> new Date(a.st.start) - new Date(b.st.start));
+
+  if(items.length===0){
+    tbl.innerHTML = `<tr><td style="padding:20px;color:var(--ink-soft);">${t('rosterEmpty')}</td></tr>`;
+    return;
+  }
+
+  const head = `<tr>
+    <th>${t('rtName')}</th><th>${t('rtSlot')}</th><th>${t('rtNat')}</th><th>${t('rtGender')}</th><th>${t('rtAge')}</th>
+    <th>${t('rtRoom')}</th><th>${t('rtVisaType')}</th><th>${t('rtVisaPeriod')}</th><th>${t('rtStayPeriod')}</th>
+  </tr>`;
+
+  const rows = items.map(it=>{
+    const st = it.st;
+    const visaPeriod = (st.visaStart || st.visaEnd)
+      ? `${st.visaStart?fmt(new Date(st.visaStart+'T00:00:00')):''} 〜 ${st.visaEnd?fmt(new Date(st.visaEnd+'T00:00:00')):''}`
+      : '—';
+    const stayPeriod = `${fmt(new Date(st.start+'T00:00:00'))} 〜 ${fmt(new Date(st.end+'T00:00:00'))}`;
+    return `<tr>
+      <td class="rt-name">${st.name}</td>
+      <td>${it.slot}</td>
+      <td>${st.nationality || '—'}</td>
+      <td>${st.gender || '—'}</td>
+      <td>${st.age || '—'}</td>
+      <td>${st.room || '—'}</td>
+      <td>${st.visaType || '—'}</td>
+      <td>${visaPeriod}</td>
+      <td>${stayPeriod}</td>
+    </tr>`;
+  }).join('');
+
+  tbl.innerHTML = head + rows;
+}
+
+function switchView(view){
+  const cal = document.getElementById('calendarSection');
+  const ros = document.getElementById('rosterSection');
+  document.getElementById('viewBtnCalendar').classList.toggle('active', view==='calendar');
+  document.getElementById('viewBtnRoster').classList.toggle('active', view==='roster');
+  cal.style.display = view==='calendar' ? '' : 'none';
+  ros.style.display = view==='roster' ? '' : 'none';
+  if(view==='roster') renderRoster();
+}
+document.getElementById('viewBtnCalendar').addEventListener('click', ()=> switchView('calendar'));
+document.getElementById('viewBtnRoster').addEventListener('click', ()=> switchView('roster'));
+
 function renderManageList(){
   const items = [];
   slots.forEach(s=> s.stays.forEach((st,idx)=> items.push({slot:s.slot, idx, st})));
@@ -896,6 +1075,8 @@ function startEdit(slotNo, st){
   document.getElementById('f-slot').value = slotNo;
   document.getElementById('f-name').value = st.name;
   document.getElementById('f-nat').value = st.nationality || '';
+  document.getElementById('f-gender').value = st.gender || '';
+  document.getElementById('f-age').value = st.age || '';
   document.getElementById('f-room').value = st.room || '';
   document.getElementById('f-start').value = st.start;
   document.getElementById('f-end').value = st.end;
@@ -910,7 +1091,7 @@ function startEdit(slotNo, st){
 }
 function cancelEdit(){
   editState = null;
-  ['f-name','f-nat','f-room','f-start','f-end','f-visa-type','f-visa-start','f-visa-end'].forEach(id=>{
+  ['f-name','f-nat','f-gender','f-age','f-room','f-start','f-end','f-visa-type','f-visa-start','f-visa-end'].forEach(id=>{
     document.getElementById(id).value = '';
   });
   document.getElementById('f-add').textContent = t('addBtn');
@@ -922,6 +1103,8 @@ function readForm(){
     slotNo: parseInt(document.getElementById('f-slot').value),
     name: document.getElementById('f-name').value.trim(),
     nationality: document.getElementById('f-nat').value.trim(),
+    gender: document.getElementById('f-gender').value,
+    age: document.getElementById('f-age').value,
     room: document.getElementById('f-room').value.trim(),
     start: document.getElementById('f-start').value,
     end: document.getElementById('f-end').value,
@@ -940,6 +1123,7 @@ document.getElementById('f-add').addEventListener('click', async ()=>{
 
   const payloadFields = {
     Property: currentPropKey, Slot: f.slotNo, Name: f.name, Nationality: f.nationality,
+    Gender: f.gender, Age: f.age,
     Room: f.room, VisaType: f.visaType, VisaStart: f.visaStart, VisaEnd: f.visaEnd,
     StayStart: f.start, StayEnd: f.end
   };
@@ -957,7 +1141,7 @@ document.getElementById('f-add').addEventListener('click', async ()=>{
       await saveAndRender();
       msg.textContent = t('addSuccess')(f.name, f.slotNo);
       msg.className = 'form-msg ok';
-      ['f-name','f-nat','f-room','f-start','f-end','f-visa-type','f-visa-start','f-visa-end'].forEach(id=>{
+      ['f-name','f-nat','f-gender','f-age','f-room','f-start','f-end','f-visa-type','f-visa-start','f-visa-end'].forEach(id=>{
         document.getElementById(id).value = '';
       });
     }
@@ -1030,10 +1214,54 @@ function renderAll(){
   renderTimeline();
   renderVacancyCalendar();
   renderManageList();
+  renderRoster();
   populateSlotSelect();
   populateNameOptions();
+  renderSlotConfig();
   attachTooltip();
 }
+
+function renderSlotConfig(){
+  document.getElementById('slotConfigCount').textContent = getSlotCount(currentPropKey);
+}
+
+document.getElementById('slotConfigEditBtn').addEventListener('click', ()=>{
+  document.getElementById('slotConfigInput').value = getSlotCount(currentPropKey);
+  document.getElementById('slotConfigEditor').style.display = 'inline-flex';
+  document.getElementById('slotConfigEditBtn').style.display = 'none';
+  document.getElementById('slotConfigMsg').textContent = '';
+});
+document.getElementById('slotConfigCancelBtn').addEventListener('click', ()=>{
+  document.getElementById('slotConfigEditor').style.display = 'none';
+  document.getElementById('slotConfigEditBtn').style.display = 'inline-block';
+  document.getElementById('slotConfigMsg').textContent = '';
+});
+document.getElementById('slotConfigSaveBtn').addEventListener('click', async ()=>{
+  const msg = document.getElementById('slotConfigMsg');
+  const newCount = parseInt(document.getElementById('slotConfigInput').value);
+  if(!newCount || newCount < 1){ return; }
+
+  let maxUsedSlot = 0;
+  slots.forEach(s=>{ if(s.stays.length>0 && s.slot>maxUsedSlot) maxUsedSlot = s.slot; });
+  if(newCount < maxUsedSlot){
+    msg.textContent = t('slotConfigTooLow')(maxUsedSlot);
+    msg.className = 'err';
+    return;
+  }
+
+  try{
+    await updateSlotCount(currentPropKey, newCount);
+    await saveAndRender();
+    document.getElementById('slotConfigEditor').style.display = 'none';
+    document.getElementById('slotConfigEditBtn').style.display = 'inline-block';
+    msg.textContent = t('slotConfigSuccess');
+    msg.className = 'ok';
+  }catch(e){
+    console.error('slot count update failed', e);
+    msg.textContent = 'Error';
+    msg.className = 'err';
+  }
+});
 
 (async function init(){
   initPropSelect();
@@ -1042,6 +1270,7 @@ function renderAll(){
   document.documentElement.style.setProperty('--accent', p.accent);
   document.getElementById('brandLogo').textContent = p.name.trim().charAt(0);
   applyStaticI18n();
+  await loadSlotConfig();
   await loadProperty(currentPropKey);
   renderAll();
 })();
